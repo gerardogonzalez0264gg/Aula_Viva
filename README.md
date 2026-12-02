@@ -2,88 +2,106 @@
 
 ## Descripción
 
-AulaViva es un proyecto de plataforma educativa orientado al apoyo de la enseñanza y el aprendizaje mediante herramientas digitales.
+AulaViva es una plataforma SaaS educativa orientada a colegios, que busca mejorar la experiencia de aprendizaje de los estudiantes y facilitar el trabajo de los docentes.
 
-El proyecto busca desarrollar una solución que permita centralizar diferentes actividades relacionadas con la educación, facilitando la interacción entre docentes y estudiantes.
+La plataforma permite centralizar la gestión educativa y contempla cursos, docentes y estudiantes, evaluaciones autocorregidas y un tutor de inteligencia artificial contextualizado con los contenidos de cada curso.
 
-## Propósito
+## Objetivo
 
-El propósito general de AulaViva es proporcionar una plataforma que apoye los procesos educativos mediante funcionalidades digitales que puedan ser desarrolladas y ampliadas durante las distintas etapas del proyecto.
+Mejorar la experiencia de aprendizaje de los estudiantes y reducir el tiempo que los docentes dedican a crear y corregir evaluaciones.
 
-## Alcance
+## Funcionalidades principales
 
-El proyecto contempla el desarrollo progresivo de una plataforma educativa.
-
-Durante el desarrollo se definirán:
-
-- Requisitos del sistema.
-- Usuarios y funcionalidades.
-- Arquitectura de software.
-- Componentes del sistema.
-- Seguridad.
-- Gestión de datos.
-- Pruebas.
-- Despliegue.
-- Documentación técnica.
+- Gestión de cursos, docentes y estudiantes.
+- Creación de evaluaciones.
+- Corrección automática de evaluaciones.
+- Generación de evaluaciones a partir de apuntes.
+- Tutor IA contextualizado con los contenidos del curso.
+- Feedback automático para los estudiantes.
+- Visualización de resultados de evaluaciones.
 
 ## Usuarios
 
-La plataforma considera principalmente:
+### Docente
 
-- Docentes.
-- Estudiantes.
+El docente podrá administrar sus cursos, crear evaluaciones, generar evaluaciones desde apuntes y consultar los resultados de sus estudiantes.
 
-Las funcionalidades específicas de cada usuario serán definidas durante el levantamiento y priorización de requisitos.
+### Estudiante
 
-## Arquitectura
+El estudiante podrá acceder a sus cursos, responder evaluaciones, recibir feedback y realizar preguntas al tutor IA.
 
-La arquitectura del sistema será definida durante el desarrollo del proyecto, considerando las necesidades funcionales y técnicas identificadas.
+## Características del sistema
 
-Se documentarán las principales decisiones arquitectónicas y la evolución de la solución.
+AulaViva se diseña como una plataforma multi-tenant, donde la información de cada colegio debe mantenerse aislada.
 
-## Desarrollo
+También se consideran la privacidad de los datos de los estudiantes, la escalabilidad durante períodos de evaluaciones y el control del costo asociado al uso de inteligencia artificial.
 
-El proyecto será desarrollado de manera incremental, utilizando control de versiones y ramas para organizar los diferentes avances.
+## Arquitectura y tecnologías
 
-Las funcionalidades y cambios específicos serán desarrollados en ramas independientes y posteriormente integrados a la rama principal cuando corresponda.
+La solución está organizada en los siguientes componentes:
 
-## Documentación
+- **Backend:** servicio Node.js.
+- **Servicio IA:** servicio Python.
+- **API:** contrato OpenAPI y cliente TypeScript.
+- **Contenedores:** Docker con imágenes multi-stage y distroless.
+- **Orquestación:** Kubernetes y Kustomize.
+- **Infraestructura como código:** Terraform.
+- **CI/CD y seguridad:** GitHub Actions, Semgrep, Trivy, Gitleaks y CycloneDX.
 
-La documentación detallada del proyecto se incorporará progresivamente durante las diferentes etapas de desarrollo.
-
-## Estado
-
-Proyecto en desarrollo.
+La arquitectura y sus decisiones se documentan mediante ADR y diagramas técnicos. Las tecnologías y componentes podrán evolucionar a medida que avance el proyecto.
 
 ## Estructura del repositorio
 
 | Carpeta o archivo | Qué contiene |
 |---|---|
-| `api/` | Contrato OpenAPI de la API |
-| `docs/` | Documentación (ADR, C4, datos, backlog, 12-factor) |
-| `backend/` | Backend (Node.js) y su Dockerfile |
-| `ai-service/` | Servicio IA (Python) y su Dockerfile |
-| `k8s/` | Manifiestos de Kubernetes (se aplican con Kustomize) |
+| `api/` | Contrato OpenAPI y ejemplos de solicitudes |
+| `packages/api-client/` | Cliente TypeScript generado para consumir la API |
+| `backend/` | Backend Node.js, Dockerfile y pruebas |
+| `ai-service/` | Servicio IA Python y Dockerfile |
+| `k8s/` | Manifiestos de Kubernetes y configuración Kustomize |
 | `terraform/` | Infraestructura como código |
+| `docs/` | ADR, diagramas C4, modelo de amenazas, datos, backlog y escenarios |
 | `.github/workflows/` | Pipelines de GitHub Actions |
-| `docker-compose.yml` | Para levantar todo en el computador |
+| `.semgrep/` | Reglas personalizadas de análisis estático |
+| `docker-compose.yml` | Configuración para ejecutar los servicios localmente |
+
+## Documentación
+
+La documentación del proyecto se encuentra organizada de la siguiente manera:
+
+- `CHARTER.md` — Charter del proyecto.
+- `docs/adr/` — Decisiones de arquitectura.
+- `docs/impact-map.md` — Impact Map.
+- `docs/backlog.md` — Backlog de User Stories.
+- `docs/scenarios/` — Escenarios Gherkin.
+- `docs/threat-model.md` — Modelo de amenazas STRIDE.
+- `docs/C4/` — Diagramas de contexto y contenedores.
+- `docs/data/` — Modelo de datos y catálogo de eventos.
 
 ## Cómo ejecutar en el computador
+
+Requisitos: Docker y Docker Compose.
 
 ```bash
 docker compose up --build
 ```
 
+Servicios locales:
+
 - Backend: http://localhost:8080/health
 - Servicio IA: http://localhost:8081/health
 
-## Despliegue en Kubernetes (S07)
+## Despliegue en Kubernetes
+
+Para un entorno local con kind:
 
 ```bash
 kind create cluster --name aulaviva
 kubectl apply -k k8s/
 kubectl get all -n aulaviva
 ```
+
+Los manifiestos se encuentran en `k8s/` y se aplican mediante Kustomize.
 
 ## Decisiones de arquitectura (ADR)
 
@@ -96,13 +114,9 @@ kubectl get all -n aulaviva
 | 0005 | Contenedores, Kubernetes e IaC |
 | 0005 (GitOps) | Estrategia GitOps con Argo CD |
 
-
----
-
 ## Seguridad y DevSecOps - Clase 9
 
-AulaViva incorpora controles de seguridad automatizados
-para detectar vulnerabilidades durante el desarrollo.
+AulaViva incorpora controles de seguridad automatizados para detectar vulnerabilidades durante el desarrollo.
 
 ### Herramientas utilizadas
 
@@ -113,8 +127,7 @@ para detectar vulnerabilidades durante el desarrollo.
 
 ### Pipeline de seguridad
 
-El workflow `.github/workflows/security.yml`
-ejecuta los siguientes controles:
+El workflow `.github/workflows/security.yml` ejecuta los siguientes controles:
 
 1. Análisis SAST con Semgrep.
 2. Análisis SCA con Trivy.
@@ -132,24 +145,19 @@ Las reglas propias de Semgrep se encuentran en:
 
 ### Modelo de amenazas
 
-El análisis STRIDE de AulaViva se encuentra en:
+El análisis STRIDE de AulaViva se encuentra en `docs/threat-model.md`.
 
-`docs/threat-model.md`
-
-Este documento identifica amenazas relacionadas con
-la suplantación, modificación de datos, repudiación,
-divulgación de información, denegación de servicio
-y elevación de privilegios.
+Este documento identifica amenazas relacionadas con la suplantación, modificación de datos, repudiación, divulgación de información, denegación de servicio y elevación de privilegios.
 
 ### Gestión de hallazgos
 
-Los hallazgos HIGH y CRITICAL deben investigarse
-y corregirse cuando corresponda.
+Los hallazgos HIGH y CRITICAL deben investigarse y corregirse cuando corresponda.
 
-Cuando una vulnerabilidad no aplique al contexto
-del proyecto, se debe documentar la justificación
-y su evaluación antes de solicitar una excepción.
+Cuando una vulnerabilidad no aplique al contexto del proyecto, se debe documentar la justificación y su evaluación antes de solicitar una excepción.
 
+## Estado del proyecto
+
+En desarrollo.
 
 ## Autor
 
