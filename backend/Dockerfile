@@ -1,6 +1,6 @@
 # ---------- Etapa 1: construir ----------
 # Aqui se instalan las dependencias. Esta etapa NO llega a la imagen final.
-FROM node:20-slim AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
 # Primero se copian solo los archivos de dependencias (asi Docker guarda esta capa)
@@ -13,7 +13,7 @@ COPY src/ ./src/
 
 # ---------- Etapa 2: la imagen final ----------
 # Imagen "distroless": sin shell ni herramientas extra, mas liviana y segura
-FROM gcr.io/distroless/nodejs20-debian12:nonroot
+FROM gcr.io/distroless/nodejs22-debian13:nonroot
 WORKDIR /app
 
 # Se copia solo lo que hace falta desde la etapa 1
