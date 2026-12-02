@@ -55,7 +55,7 @@ jobs:
           quiet: true
 
   container-scan:
-    name: Container scan - Trivy (\${{ matrix.servicio }})
+    name: Container scan - Trivy (${{ matrix.servicio }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -67,12 +67,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Construir imagen local
-        run: docker build --pull -t aulaviva-\${{ matrix.servicio }}:\${{ github.sha }} ./\${{ matrix.servicio }}
+        run: docker build --pull -t aulaviva-${{ matrix.servicio }}:${{ github.sha }} ./${{ matrix.servicio }}
       - name: Trivy HIGH/CRITICAL (bloqueante)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: image
-          image-ref: aulaviva-\${{ matrix.servicio }}:\${{ github.sha }}
+          image-ref: aulaviva-${{ matrix.servicio }}:${{ github.sha }}
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -99,7 +99,7 @@ jobs:
       - name: Definir objetivo DAST
         id: target
         env:
-          STAGING_URL: \${{ vars.STAGING_URL }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
         run: |
           if [ -n "$STAGING_URL" ]; then
             echo "url=$STAGING_URL" >> "$GITHUB_OUTPUT"
@@ -108,7 +108,7 @@ jobs:
           fi
       - name: ZAP baseline (timeout 5 min)
         env:
-          TARGET: \${{ steps.target.outputs.url }}
+          TARGET: ${{ steps.target.outputs.url }}
         run: |
           docker run --rm --network host -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$TARGET" -m 5 -l WARN -r zap-report.html
       - name: Publicar informe DAST
@@ -142,26 +142,26 @@ jobs:
         uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Construir y subir imagen
         id: build
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
-          context: ./\${{ matrix.servicio }}
+          context: ./${{ matrix.servicio }}
           push: true
-          tags: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}:\${{ github.sha }}
+          tags: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}:${{ github.sha }}
       - name: Instalar Cosign
         uses: sigstore/cosign-installer@v3.8.2
       - name: Firmar imagen por digest (keyless OIDC)
         env:
-          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
-          DIGEST: \${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
       - name: Generar y adjuntar provenance SLSA
         env:
-          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
-          DIGEST: \${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           cat > provenance.json <<EOF
           {
@@ -185,22 +185,22 @@ jobs:
           cosign attest --yes --type slsaprovenance --predicate provenance.json "$IMAGE@$DIGEST"
       - name: Verificar firma y certificado OIDC
         env:
-          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
-          DIGEST: \${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}
+          DIGEST: ${{ steps.build.outputs.digest }}
           IDENTITY: https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/ci.yml@refs/heads/main
           ISSUER: https://token.actions.githubusercontent.com
         run: cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE@$DIGEST"
       - name: Verificar attestation SLSA
         env:
-          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
-          DIGEST: \${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}
+          DIGEST: ${{ steps.build.outputs.digest }}
           IDENTITY: https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/ci.yml@refs/heads/main
           ISSUER: https://token.actions.githubusercontent.com
         run: cosign verify-attestation --type slsaprovenance --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE@$DIGEST" > cosign-attestation-verified.json
       - name: Publicar evidencia de verificación
         uses: actions/upload-artifact@v4
         with:
-          name: supply-chain-evidence-\${{ matrix.servicio }}
+          name: supply-chain-evidence-${{ matrix.servicio }}
           path: cosign-attestation-verified.json
           if-no-files-found: error
           retention-days: 90
@@ -214,17 +214,17 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: gerardogonzalez0264gg/aulaviva-gitops
-          token: \${{ secrets.GITOPS_TOKEN }}
+          token: ${{ secrets.GITOPS_TOKEN }}
       - name: Cambiar la version de las imagenes
         run: |
-          sed -i "s/newTag: .*/newTag: \${{ github.sha }}/" overlays/dev/kustomization.yaml
+          sed -i "s/newTag: .*/newTag: ${{ github.sha }}/" overlays/dev/kustomization.yaml
       - name: Crear el pull request
         env:
-          GH_TOKEN: \${{ secrets.GITOPS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITOPS_TOKEN }}
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git checkout -b release-\${GITHUB_SHA::7}
-          git commit -am "Nueva version \${GITHUB_SHA::7}"
+          git checkout -b release-${GITHUB_SHA::7}
+          git commit -am "Nueva version ${GITHUB_SHA::7}"
           git push origin HEAD
-          gh pr create --title "Nueva version \${GITHUB_SHA::7}" --body "Pipeline automatico de AulaViva"
+          gh pr create --title "Nueva version ${GITHUB_SHA::7}" --body "Pipeline automatico de AulaViva"
