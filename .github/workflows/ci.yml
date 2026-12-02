@@ -123,17 +123,21 @@ jobs:
           else
             echo "url=http://127.0.0.1:8080" >> "$GITHUB_OUTPUT"
           fi
+      - name: Preparar directorio para el informe ZAP
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap-work"
+          chmod 0777 "$RUNNER_TEMP/zap-work"
       - name: ZAP baseline (timeout 5 min)
         env:
           TARGET: ${{ steps.target.outputs.url }}
         run: |
-          docker run --rm --network host -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$TARGET" -m 5 -l WARN -I -r zap-report.html
+          docker run --rm --network host -v "$RUNNER_TEMP/zap-work:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$TARGET" -m 5 -l WARN -I -r zap-report.html
       - name: Publicar informe DAST
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: zap-baseline-report
-          path: zap-report.html
+          path: ${{ runner.temp }}/zap-work/zap-report.html
           if-no-files-found: ignore
           retention-days: 30
       - name: Apagar entorno local
