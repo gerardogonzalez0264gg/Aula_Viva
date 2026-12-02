@@ -4,7 +4,7 @@
 
 AulaViva es una plataforma SaaS educativa orientada a colegios, que busca mejorar la experiencia de aprendizaje de los estudiantes y facilitar el trabajo de los docentes.
 
-La plataforma permitirá gestionar cursos, docentes y estudiantes, realizar evaluaciones auto-corregidas y utilizar un tutor IA basado en los contenidos de cada curso.
+La plataforma permite centralizar la gestión educativa y contempla cursos, docentes y estudiantes, evaluaciones autocorregidas y un tutor de inteligencia artificial contextualizado con los contenidos de cada curso.
 
 ## Objetivo
 
@@ -32,13 +32,38 @@ El estudiante podrá acceder a sus cursos, responder evaluaciones, recibir feedb
 
 ## Características del sistema
 
-AulaViva será diseñada como una plataforma multi-tenant, donde la información de cada colegio deberá mantenerse aislada.
+AulaViva se diseña como una plataforma multi-tenant, donde la información de cada colegio debe mantenerse aislada.
 
-También se considerarán aspectos de privacidad de los datos de los estudiantes, escalabilidad durante períodos de evaluaciones y control del costo asociado al uso de inteligencia artificial.
+También se consideran la privacidad de los datos de los estudiantes, la escalabilidad durante períodos de evaluaciones y el control del costo asociado al uso de inteligencia artificial.
 
-## Tecnologías
+## Arquitectura y tecnologías
 
-Las tecnologías serán definidas durante las siguientes etapas del proyecto.
+La solución está organizada en los siguientes componentes:
+
+- **Backend:** servicio Node.js.
+- **Servicio IA:** servicio Python.
+- **API:** contrato OpenAPI y cliente TypeScript.
+- **Contenedores:** Docker con imágenes multi-stage y distroless.
+- **Orquestación:** Kubernetes y Kustomize.
+- **Infraestructura como código:** Terraform.
+- **CI/CD y seguridad:** GitHub Actions, Semgrep, Trivy, Gitleaks y CycloneDX.
+
+La arquitectura y sus decisiones se documentan mediante ADR y diagramas técnicos. Las tecnologías y componentes podrán evolucionar a medida que avance el proyecto.
+
+## Estructura del repositorio
+
+| Carpeta o archivo | Qué contiene |
+|---|---|
+| `api/` | Contrato OpenAPI y ejemplos de solicitudes |
+| `packages/api-client/` | Cliente TypeScript generado para consumir la API |
+| `backend/` | Backend Node.js, Dockerfile y pruebas |
+| `ai-service/` | Servicio IA Python y Dockerfile |
+| `k8s/` | Manifiestos de Kubernetes y configuración Kustomize |
+| `terraform/` | Infraestructura como código |
+| `docs/` | ADR, diagramas C4, modelo de amenazas, datos, backlog y escenarios |
+| `.github/workflows/` | Pipelines de GitHub Actions |
+| `.semgrep/` | Reglas personalizadas de análisis estático |
+| `docker-compose.yml` | Configuración para ejecutar los servicios localmente |
 
 ## Documentación
 
@@ -49,10 +74,91 @@ La documentación del proyecto se encuentra organizada de la siguiente manera:
 - `docs/impact-map.md` — Impact Map.
 - `docs/backlog.md` — Backlog de User Stories.
 - `docs/scenarios/` — Escenarios Gherkin.
+- `docs/threat-model.md` — Modelo de amenazas STRIDE.
+- `docs/C4/` — Diagramas de contexto y contenedores.
+- `docs/data/` — Modelo de datos y catálogo de eventos.
+
+## Cómo ejecutar en el computador
+
+Requisitos: Docker y Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+Servicios locales:
+
+- Backend: http://localhost:8080/health
+- Servicio IA: http://localhost:8081/health
+
+## Despliegue en Kubernetes
+
+Para un entorno local con kind:
+
+```bash
+kind create cluster --name aulaviva
+kubectl apply -k k8s/
+kubectl get all -n aulaviva
+```
+
+Los manifiestos se encuentran en `k8s/` y se aplican mediante Kustomize.
+
+## Decisiones de arquitectura (ADR)
+
+| ADR | Tema |
+|---|---|
+| 0001 | Elección de la iniciativa |
+| 0002 | Estilo arquitectónico |
+| 0003 | Despliegue en la nube |
+| 0004 | Datos y eventos |
+| 0005 | Contenedores, Kubernetes e IaC |
+| 0005 (GitOps) | Estrategia GitOps con Argo CD |
+
+## Seguridad y DevSecOps - Clase 9
+
+AulaViva incorpora controles de seguridad automatizados para detectar vulnerabilidades durante el desarrollo.
+
+### Herramientas utilizadas
+
+- **Semgrep (SAST):** análisis estático del código.
+- **Trivy (SCA):** detección de vulnerabilidades en dependencias.
+- **Gitleaks:** detección de secretos expuestos.
+- **CycloneDX:** generación del inventario SBOM.
+
+### Pipeline de seguridad
+
+El workflow `.github/workflows/security.yml` ejecuta los siguientes controles:
+
+1. Análisis SAST con Semgrep.
+2. Análisis SCA con Trivy.
+3. Generación del SBOM en formato CycloneDX.
+4. Detección de secretos con Gitleaks.
+
+El SBOM se publica como artefacto de GitHub Actions.
+
+### Reglas personalizadas
+
+Las reglas propias de Semgrep se encuentran en:
+
+- `.semgrep/javascript-security.yml`
+- `.semgrep/python-security.yml`
+
+### Modelo de amenazas
+
+El análisis STRIDE de AulaViva se encuentra en `docs/threat-model.md`.
+
+Este documento identifica amenazas relacionadas con la suplantación, modificación de datos, repudiación, divulgación de información, denegación de servicio y elevación de privilegios.
+
+### Gestión de hallazgos
+
+Los hallazgos HIGH y CRITICAL deben investigarse y corregirse cuando corresponda.
+
+Cuando una vulnerabilidad no aplique al contexto del proyecto, se debe documentar la justificación y su evaluación antes de solicitar una excepción.
+
+## Estado del proyecto
+
+En desarrollo.
 
 ## Autor
 
 Gerardo González
-## Estado del proyecto
-
-En desarrollo.
