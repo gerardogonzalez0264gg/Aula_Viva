@@ -3,8 +3,14 @@ name: ci-aulaviva
 
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # 1. Calidad del código
