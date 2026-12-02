@@ -7,7 +7,6 @@ on:
     branches: [main]
 
 jobs:
-  # 1. Calidad del código
   quality:
     runs-on: ubuntu-latest
     defaults:
@@ -16,24 +15,19 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
       - name: Configurar Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: backend/package-lock.json
-
       - name: Instalar dependencias
         run: npm ci
-
       - name: Lint
         run: npm run lint
-
       - name: Pruebas y cobertura
         run: npm test
 
-  # 2. Análisis de seguridad SAST
   sast:
     runs-on: ubuntu-latest
     container:
@@ -41,40 +35,176 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
       - name: Semgrep
         run: semgrep scan --config p/default --severity ERROR --error
 
-  # 3. Construcción y publicación de imágenes
+  iac-scan:
+    name: IaC scan - Checkov
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Checkov sobre Terraform (bloqueante)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform/
+          framework: terraform
+          soft_fail: false
+          quiet: true
+
+  container-scan:
+    name: Container scan - Trivy (\${{ matrix.servicio }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [backend, ai-service]
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Construir imagen local
+        run: docker build --pull -t aulaviva-\${{ matrix.servicio }}:\${{ github.sha }} ./\${{ matrix.servicio }}
+      - name: Trivy HIGH/CRITICAL (bloqueante)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: aulaviva-\${{ matrix.servicio }}:\${{ github.sha }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  dast:
+    name: DAST - OWASP ZAP baseline
+    needs: [iac-scan, container-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Levantar backend y servicio IA local
+        if: vars.STAGING_URL == ''
+        run: |
+          docker compose up --build -d backend ai-service
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail http://127.0.0.1:8080/health
+      - name: Definir objetivo DAST
+        id: target
+        env:
+          STAGING_URL: \${{ vars.STAGING_URL }}
+        run: |
+          if [ -n "$STAGING_URL" ]; then
+            echo "url=$STAGING_URL" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=http://127.0.0.1:8080" >> "$GITHUB_OUTPUT"
+          fi
+      - name: ZAP baseline (timeout 5 min)
+        env:
+          TARGET: \${{ steps.target.outputs.url }}
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$TARGET" -m 5 -l WARN -r zap-report.html
+      - name: Publicar informe DAST
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-report.html
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Apagar entorno local
+        if: always() && vars.STAGING_URL == ''
+        run: docker compose down -v
+
   build-and-push:
-    needs: [quality, sast]
+    needs: [quality, sast, iac-scan, container-scan, dast]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      id-token: write
     strategy:
+      fail-fast: false
       matrix:
         servicio: [backend, ai-service]
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
       - name: Entrar a GHCR
         uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Construir y subir la imagen
+          username: \${{ github.actor }}
+          password: \${{ secrets.GITHUB_TOKEN }}
+      - name: Construir y subir imagen
+        id: build
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
-          context: ./${{ matrix.servicio }}
+          context: ./\${{ matrix.servicio }}
           push: true
-          tags: ghcr.io/gerardogonzalez0264gg/aulaviva-${{ matrix.servicio }}:${{ github.sha }}
+          tags: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}:\${{ github.sha }}
+      - name: Instalar Cosign
+        uses: sigstore/cosign-installer@v3.8.2
+      - name: Firmar imagen por digest (keyless OIDC)
+        env:
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
+          DIGEST: \${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Generar y adjuntar provenance SLSA
+        env:
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
+          DIGEST: \${{ steps.build.outputs.digest }}
+        run: |
+          cat > provenance.json <<EOF
+          {
+            "buildDefinition": {
+              "buildType": "https://github.com/actions/runner",
+              "externalParameters": {
+                "workflow": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID",
+                "ref": "$GITHUB_REF",
+                "sha": "$GITHUB_SHA"
+              },
+              "resolvedDependencies": [
+                { "uri": "git+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY@$GITHUB_SHA", "digest": { "gitCommit": "$GITHUB_SHA" } }
+              ]
+            },
+            "runDetails": {
+              "builder": { "id": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/ci.yml@refs/heads/main" },
+              "metadata": { "invocationId": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" }
+            }
+          }
+          EOF
+          cosign attest --yes --type slsaprovenance --predicate provenance.json "$IMAGE@$DIGEST"
+      - name: Verificar firma y certificado OIDC
+        env:
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
+          DIGEST: \${{ steps.build.outputs.digest }}
+          IDENTITY: https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/ci.yml@refs/heads/main
+          ISSUER: https://token.actions.githubusercontent.com
+        run: cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE@$DIGEST"
+      - name: Verificar attestation SLSA
+        env:
+          IMAGE: ghcr.io/gerardogonzalez0264gg/aulaviva-\${{ matrix.servicio }}
+          DIGEST: \${{ steps.build.outputs.digest }}
+          IDENTITY: https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/ci.yml@refs/heads/main
+          ISSUER: https://token.actions.githubusercontent.com
+        run: cosign verify-attestation --type slsaprovenance --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE@$DIGEST" > cosign-attestation-verified.json
+      - name: Publicar evidencia de verificación
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-evidence-\${{ matrix.servicio }}
+          path: cosign-attestation-verified.json
+          if-no-files-found: error
+          retention-days: 90
 
-  # 4. Promoción al repositorio GitOps
   promote-to-gitops:
     needs: build-and-push
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -84,19 +214,17 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: gerardogonzalez0264gg/aulaviva-gitops
-          token: ${{ secrets.GITOPS_TOKEN }}
-
+          token: \${{ secrets.GITOPS_TOKEN }}
       - name: Cambiar la version de las imagenes
         run: |
-          sed -i "s/newTag: .*/newTag: ${{ github.sha }}/" overlays/dev/kustomization.yaml
-
+          sed -i "s/newTag: .*/newTag: \${{ github.sha }}/" overlays/dev/kustomization.yaml
       - name: Crear el pull request
         env:
-          GH_TOKEN: ${{ secrets.GITOPS_TOKEN }}
+          GH_TOKEN: \${{ secrets.GITOPS_TOKEN }}
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git checkout -b release-${GITHUB_SHA::7}
-          git commit -am "Nueva version ${GITHUB_SHA::7}"
+          git checkout -b release-\${GITHUB_SHA::7}
+          git commit -am "Nueva version \${GITHUB_SHA::7}"
           git push origin HEAD
-          gh pr create --title "Nueva version ${GITHUB_SHA::7}" --body "Pipeline automatico de AulaViva"
+          gh pr create --title "Nueva version \${GITHUB_SHA::7}" --body "Pipeline automatico de AulaViva"
