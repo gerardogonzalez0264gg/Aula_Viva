@@ -24,9 +24,9 @@ La plataforma protege información de estudiantes y docentes. Por ello, una imag
 ## Identidad de confianza
 
 - Repositorio: `gerardogonzalez0264gg/Aula_Viva`.
-- Workflow permitido: `.github/workflows/devsecops-s10.yml`.
+- Workflow permitido: `.github/workflows/ci.yml`.
 - Rama de publicación: `main`.
-- Identidad de certificado: `https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/devsecops-s10.yml@refs/heads/main`.
+- Identidad de certificado: `https://github.com/gerardogonzalez0264gg/Aula_Viva/.github/workflows/ci.yml@refs/heads/main`.
 - Issuer OIDC: `https://token.actions.githubusercontent.com`.
 - Registro: `ghcr.io/gerardogonzalez0264gg`.
 
@@ -40,7 +40,7 @@ No se agregan excepciones automáticas para Checkov ni Trivy. Cualquier futura e
 
 ### Positivas
 
-- La publicación queda condicionada a escaneos de IaC y contenedores.
+- La publicación queda condicionada a escaneos de IaC, contenedores y DAST.
 - Las imágenes publicadas en la rama principal quedan firmadas por digest.
 - La provenance permite relacionar imagen, commit, workflow y ejecución.
 - Kyverno verifica firma y attestation antes de admitir workloads AulaViva.
@@ -57,7 +57,7 @@ No se agregan excepciones automáticas para Checkov ni Trivy. Cualquier futura e
 ## Validación operativa
 
 Antes de considerar el control activo en producción, comprobar:
-- Workflow verde para `iac-scan`, ambos `container-scan`, `sign-and-attest` y `dast`.
+- Workflow verde para `iac-scan`, ambos `container-scan`, `build-and-push` y `dast`.
 - `cosign verify` y `cosign verify-attestation` exitosos para cada digest publicado.
 - Kyverno rechaza una imagen AulaViva sin firma válida y admite la firmada.
 - Falco carga las tres reglas y genera eventos de prueba controlados.
