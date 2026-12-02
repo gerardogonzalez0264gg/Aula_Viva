@@ -2,83 +2,91 @@
 
 ## Descripción
 
-AulaViva es una plataforma SaaS educativa orientada a colegios, que busca mejorar la experiencia de aprendizaje de los estudiantes y facilitar el trabajo de los docentes.
+AulaViva es el diseño y prototipo de una plataforma SaaS educativa orientada a colegios. Su propósito es apoyar el aprendizaje de los estudiantes y facilitar el trabajo de los docentes mediante herramientas digitales, evaluaciones y un futuro tutor de inteligencia artificial contextualizado con los contenidos de cada curso.
 
-La plataforma permite centralizar la gestión educativa y contempla cursos, docentes y estudiantes, evaluaciones autocorregidas y un tutor de inteligencia artificial contextualizado con los contenidos de cada curso.
+El repositorio reúne el trabajo de ingeniería de software desarrollado durante el taller: diseño de arquitectura, servicios base, contenedores, despliegue, infraestructura como código, documentación y controles DevSecOps.
 
-## Objetivo
+> **Alcance actual:** el repositorio contiene una base técnica y prototipos mínimos para validar la arquitectura y la operación. El backend y el servicio IA todavía no implementan la plataforma educativa completa ni un tutor RAG funcional. Las funcionalidades educativas descritas en este README corresponden al objetivo del producto y no deben interpretarse como funcionalidades ya terminadas.
 
-Mejorar la experiencia de aprendizaje de los estudiantes y reducir el tiempo que los docentes dedican a crear y corregir evaluaciones.
+## Objetivo del producto
 
-## Funcionalidades principales
+- Centralizar la gestión de cursos, docentes y estudiantes.
+- Permitir la creación y corrección automática de evaluaciones.
+- Facilitar la generación de evaluaciones a partir de apuntes.
+- Incorporar un tutor IA contextualizado con los contenidos del curso.
+- Entregar feedback y visualizar resultados de aprendizaje.
 
-- Gestión de cursos, docentes y estudiantes.
-- Creación de evaluaciones.
-- Corrección automática de evaluaciones.
-- Generación de evaluaciones a partir de apuntes.
-- Tutor IA contextualizado con los contenidos del curso.
-- Feedback automático para los estudiantes.
-- Visualización de resultados de evaluaciones.
+## Usuarios considerados
 
-## Usuarios
-
-### Docente
-
-El docente podrá administrar sus cursos, crear evaluaciones, generar evaluaciones desde apuntes y consultar los resultados de sus estudiantes.
-
-### Estudiante
-
-El estudiante podrá acceder a sus cursos, responder evaluaciones, recibir feedback y realizar preguntas al tutor IA.
-
-## Características del sistema
-
-AulaViva se diseña como una plataforma multi-tenant, donde la información de cada colegio debe mantenerse aislada.
-
-También se consideran la privacidad de los datos de los estudiantes, la escalabilidad durante períodos de evaluaciones y el control del costo asociado al uso de inteligencia artificial.
+- **Docentes:** administrar cursos, crear evaluaciones y consultar resultados.
+- **Estudiantes:** acceder a cursos, responder evaluaciones y recibir feedback.
 
 ## Arquitectura y tecnologías
 
-La solución está organizada en los siguientes componentes:
+| Componente | Tecnología / implementación |
+|---|---|
+| Backend | Node.js, servidor HTTP mínimo con endpoints de salud y disponibilidad |
+| Servicio IA | Python, servicio HTTP mínimo con endpoints de salud y disponibilidad |
+| API | Contrato OpenAPI y cliente TypeScript |
+| Base de datos local | PostgreSQL mediante Docker Compose |
+| Contenedores | Docker multi-stage e imágenes distroless |
+| Orquestación | Kubernetes y Kustomize |
+| Infraestructura como código | Terraform |
+| CI/CD | GitHub Actions |
+| Seguridad de código y dependencias | Semgrep, Trivy y Gitleaks |
+| Inventario de componentes | SBOM con CycloneDX |
+| Seguridad de IaC y contenedores | Checkov y Trivy |
+| DAST | OWASP ZAP Baseline |
+| Firma y procedencia | Cosign keyless con OIDC y attestation SLSA provenance |
+| Seguridad en runtime y admisión | Reglas Falco y política Kyverno |
 
-- **Backend:** servicio Node.js.
-- **Servicio IA:** servicio Python.
-- **API:** contrato OpenAPI y cliente TypeScript.
-- **Contenedores:** Docker con imágenes multi-stage y distroless.
-- **Orquestación:** Kubernetes y Kustomize.
-- **Infraestructura como código:** Terraform.
-- **CI/CD y seguridad:** GitHub Actions, Semgrep, Trivy, Gitleaks y CycloneDX.
+La solución se plantea como una plataforma multi-tenant. La separación de información entre colegios, la privacidad de los datos y la escalabilidad son requisitos de diseño que deberán completarse y validarse a medida que evolucione el producto.
 
-La arquitectura y sus decisiones se documentan mediante ADR y diagramas técnicos. Las tecnologías y componentes podrán evolucionar a medida que avance el proyecto.
+## Qué contiene actualmente el repositorio
+
+### Servicios y ejecución local
+
+- Backend Node.js con endpoints `/health` y `/ready`.
+- Servicio IA Python con endpoints `/health` y `/ready`.
+- Pruebas automatizadas del backend y configuración de lint y cobertura.
+- Dockerfiles multi-stage con imágenes finales distroless.
+- Docker Compose para levantar PostgreSQL, backend y servicio IA en el entorno local.
+
+Los servicios actuales son implementaciones mínimas de infraestructura; no representan todavía los flujos educativos completos.
+
+### Infraestructura y despliegue
+
+- Manifiestos de Kubernetes para namespace, deployments, services, ingress, configuración y HPA.
+- Configuración Kustomize para aplicar los manifiestos.
+- Archivos Terraform para definir infraestructura como código.
+- Integración con estrategia GitOps documentada mediante Argo CD.
+
+### Arquitectura y documentación
+
+- Charter del proyecto.
+- Diagramas C4 de contexto y contenedores.
+- Decisiones de arquitectura (ADR) sobre iniciativa, estilo arquitectónico, despliegue, datos y eventos, Kubernetes, GitOps y seguridad de la cadena de suministro.
+- Modelo de amenazas STRIDE.
+- Impact Map, backlog, escenarios Gherkin y documentación de datos y eventos.
+- Checklist de factores 12-factor.
 
 ## Estructura del repositorio
 
-| Carpeta o archivo | Qué contiene |
+| Carpeta o archivo | Contenido |
 |---|---|
-| `api/` | Contrato OpenAPI y ejemplos de solicitudes |
-| `packages/api-client/` | Cliente TypeScript generado para consumir la API |
-| `backend/` | Backend Node.js, Dockerfile y pruebas |
-| `ai-service/` | Servicio IA Python y Dockerfile |
-| `k8s/` | Manifiestos de Kubernetes y configuración Kustomize |
+| `api/` | Contrato OpenAPI y ejemplos |
+| `packages/api-client/` | Cliente TypeScript |
+| `backend/` | Servicio Node.js, Dockerfile y pruebas |
+| `ai-service/` | Servicio Python y Dockerfile |
+| `k8s/` | Manifiestos Kubernetes, Kustomize y política Kyverno |
 | `terraform/` | Infraestructura como código |
+| `falco/` | Reglas personalizadas de detección runtime |
 | `docs/` | ADR, diagramas C4, modelo de amenazas, datos, backlog y escenarios |
-| `.github/workflows/` | Pipelines de GitHub Actions |
-| `.semgrep/` | Reglas personalizadas de análisis estático |
-| `docker-compose.yml` | Configuración para ejecutar los servicios localmente |
+| `.github/workflows/` | Pipelines CI y seguridad |
+| `.semgrep/` | Reglas personalizadas de Semgrep |
+| `docker-compose.yml` | Entorno local con PostgreSQL y servicios |
 
-## Documentación
-
-La documentación del proyecto se encuentra organizada de la siguiente manera:
-
-- `CHARTER.md` — Charter del proyecto.
-- `docs/adr/` — Decisiones de arquitectura.
-- `docs/impact-map.md` — Impact Map.
-- `docs/backlog.md` — Backlog de User Stories.
-- `docs/scenarios/` — Escenarios Gherkin.
-- `docs/threat-model.md` — Modelo de amenazas STRIDE.
-- `docs/C4/` — Diagramas de contexto y contenedores.
-- `docs/data/` — Modelo de datos y catálogo de eventos.
-
-## Cómo ejecutar en el computador
+## Cómo ejecutar localmente
 
 Requisitos: Docker y Docker Compose.
 
@@ -86,14 +94,22 @@ Requisitos: Docker y Docker Compose.
 docker compose up --build
 ```
 
-Servicios locales:
+Endpoints locales:
 
 - Backend: http://localhost:8080/health
 - Servicio IA: http://localhost:8081/health
 
-## Despliegue en Kubernetes
+Para detener los servicios:
 
-Para un entorno local con kind:
+```bash
+docker compose down
+```
+
+El entorno Compose utiliza credenciales de prueba definidas para desarrollo local. No deben reutilizarse en producción.
+
+## Despliegue local en Kubernetes
+
+Con `kind` y `kubectl` instalados:
 
 ```bash
 kind create cluster --name aulaviva
@@ -103,101 +119,110 @@ kubectl get all -n aulaviva
 
 Los manifiestos se encuentran en `k8s/` y se aplican mediante Kustomize.
 
-## Decisiones de arquitectura (ADR)
+## Documentación de arquitectura
 
-| ADR | Tema |
+| Documento | Descripción |
 |---|---|
-| 0001 | Elección de la iniciativa |
-| 0002 | Estilo arquitectónico |
-| 0003 | Despliegue en la nube |
-| 0004 | Datos y eventos |
-| 0005 | Contenedores, Kubernetes e IaC |
-| 0005 (GitOps) | Estrategia GitOps con Argo CD |
-| 0006 | Seguridad de la cadena de suministro: Checkov, Trivy, ZAP, Cosign, SLSA, Kyverno y Falco |
+| `CHARTER.md` | Propósito y alcance del proyecto |
+| `docs/adr/` | Decisiones de arquitectura |
+| `docs/C4/` | Diagramas C4 de contexto y contenedores |
+| `docs/impact-map.md` | Impact Map |
+| `docs/backlog.md` | Backlog de historias de usuario |
+| `docs/scenarios/` | Escenarios Gherkin |
+| `docs/threat-model.md` | Modelo de amenazas STRIDE |
+| `docs/data/` | Modelo de datos y catálogo de eventos |
+| `docs/12-factor-checklist.md` | Checklist de los principios 12-factor |
 
-## Seguridad y DevSecOps - Clase 9
+### Decisiones de arquitectura (ADR)
 
-AulaViva incorpora controles de seguridad automatizados para detectar vulnerabilidades durante el desarrollo.
+- `0001-eleccion-iniciativa.md`: elección de la iniciativa.
+- `0002-estilo-arquitectonico.md`: estilo arquitectónico.
+- `0003-cloud-style.md`: despliegue en la nube.
+- `0004-datos-y-eventos.md`: datos y eventos.
+- `0005-plataforma-k8s.md`: contenedores, Kubernetes e IaC.
+- `0005-gitops-strategy.md`: estrategia GitOps con Argo CD.
+- `0006-supply-chain.md`: seguridad de la cadena de suministro.
 
-### Herramientas utilizadas
+## Seguridad y DevSecOps — Clase 9
 
-- **Semgrep (SAST):** análisis estático del código.
-- **Trivy (SCA):** detección de vulnerabilidades en dependencias.
-- **Gitleaks:** detección de secretos expuestos.
-- **CycloneDX:** generación del inventario SBOM.
+El workflow `.github/workflows/security.yml` incorpora controles automatizados:
 
-### Pipeline de seguridad
+1. **Semgrep (SAST):** análisis estático del código.
+2. **Trivy (SCA):** detección de vulnerabilidades en dependencias.
+3. **CycloneDX:** generación del SBOM.
+4. **Gitleaks:** detección de secretos expuestos.
 
-El workflow `.github/workflows/security.yml` ejecuta los siguientes controles:
+El repositorio también contiene reglas personalizadas de Semgrep en `.semgrep/` y el modelo de amenazas STRIDE en `docs/threat-model.md`.
 
-1. Análisis SAST con Semgrep.
-2. Análisis SCA con Trivy.
-3. Generación del SBOM en formato CycloneDX.
-4. Detección de secretos con Gitleaks.
+Los hallazgos HIGH y CRITICAL deben investigarse y corregirse cuando corresponda. Cualquier excepción debe quedar justificada y documentada.
 
-El SBOM se publica como artefacto de GitHub Actions.
+## DevSecOps II — Clase 10
 
-### Reglas personalizadas
+El workflow `.github/workflows/ci.yml` amplía los controles de seguridad del proyecto.
 
-Las reglas propias de Semgrep se encuentran en:
+### Controles definidos en el pipeline
 
-- `.semgrep/javascript-security.yml`
-- `.semgrep/python-security.yml`
-
-### Modelo de amenazas
-
-El análisis STRIDE de AulaViva se encuentra en `docs/threat-model.md`.
-
-Este documento identifica amenazas relacionadas con la suplantación, modificación de datos, repudiación, divulgación de información, denegación de servicio y elevación de privilegios.
-
-### Gestión de hallazgos
-
-Los hallazgos HIGH y CRITICAL deben investigarse y corregirse cuando corresponda.
-
-Cuando una vulnerabilidad no aplique al contexto del proyecto, se debe documentar la justificación y su evaluación antes de solicitar una excepción.
-
-## Estado del proyecto
-
-En desarrollo.
-
----
-
-## DevSecOps II - Clase 10
-
-El workflow `.github/workflows/ci.yml` amplía los controles de la clase 9. En pull requests ejecuta los análisis y bloquea el flujo cuando se encuentran vulnerabilidades configuradas como críticas.
-
-### Controles del pipeline
-
-1. **IaC - Checkov:** analiza `terraform/` antes de publicar imágenes. No se permiten excepciones silenciosas; cada `skip_check` futuro debe justificarse mediante PR y ADR.
-2. **Container scan - Trivy:** construye y analiza backend y ai-service. Los hallazgos HIGH y CRITICAL con corrección disponible bloquean la publicación.
-3. **DAST - OWASP ZAP:** escanea `vars.STAGING_URL` si está configurada. Si no, levanta backend y ai-service con Docker Compose y analiza el backend local. Para probar staging real, configura la variable de repositorio `STAGING_URL` con la URL HTTPS accesible desde GitHub Actions y usa datos sintéticos.
-4. **Cosign keyless:** en push a `main`, firma cada imagen por digest con OIDC. No requiere guardar una clave privada de firma.
-5. **SLSA provenance:** adjunta una attestation provenance y ejecuta `cosign verify` y `cosign verify-attestation`. El objetivo documentado es SLSA nivel 2, no nivel 3.
+1. **Checkov (IaC):** analiza los archivos de `terraform/` y está configurado como control bloqueante.
+2. **Trivy (contenedores):** construye y analiza las imágenes de backend y servicio IA. Los hallazgos HIGH y CRITICAL con corrección disponible bloquean el flujo.
+3. **OWASP ZAP Baseline (DAST):** analiza `vars.STAGING_URL` cuando está configurada. Como alternativa, levanta el entorno local con Docker Compose y analiza el backend.
+4. **Cosign keyless:** en ejecuciones de publicación desde `main`, firma las imágenes por digest usando OIDC de GitHub Actions.
+5. **SLSA provenance:** genera y adjunta una attestation de procedencia y ejecuta la verificación de firma y attestation. El objetivo documentado es SLSA nivel 2; no se declara nivel 3.
 
 ### Política de admisión Kyverno
 
-Con Kyverno instalado en el cluster, aplicar la política por separado (requiere la CRD de Kyverno):
+El archivo `k8s/policies/require-signature.yaml` define una política para exigir firma keyless y attestation de las imágenes AulaViva en el namespace `aulaviva`.
+
+Para aplicarla, Kyverno debe estar instalado previamente en el cluster:
 
 ```bash
 kubectl apply -f k8s/policies/require-signature.yaml
 kubectl get clusterpolicy aulaviva-require-signed-images
 ```
 
-La política exige firma keyless y attestation SLSA para imágenes `ghcr.io/gerardogonzalez0264gg/aulaviva-*` en el namespace `aulaviva`. Verifica el digest y la identidad OIDC del workflow oficial.
-
 ### Reglas Falco
 
-Las tres reglas personalizadas están en `falco/rules-custom.yaml`:
+El archivo `falco/rules-custom.yaml` contiene tres reglas personalizadas:
 
-- Shell interactiva dentro de un contenedor AulaViva.
-- Escritura bajo `/etc`.
-- Conexión saliente hacia direcciones externas.
+- Detección de una shell interactiva dentro de un contenedor AulaViva.
+- Detección de escrituras bajo `/etc`.
+- Detección de conexiones salientes hacia direcciones externas.
 
-Carga el archivo en la configuración de Falco desplegada en el cluster y valida las alertas con pruebas controladas. Las alertas WARNING y ERROR deben enviarse al canal de incidentes definido por el equipo.
+Las reglas deben cargarse en una instalación de Falco para generar alertas en runtime.
 
-### Decisión y verificación
+### Estado de validación de los controles
 
-La decisión de confianza, identidad del workflow, límites y pasos de validación están documentados en `docs/adr/0006-supply-chain.md`. La policy de Kyverno y las reglas Falco requieren Kyverno y Falco instalados; publicar sus manifiestos no equivale a tener esos controles activos en un cluster.
+Los workflows y archivos de configuración están incorporados al repositorio. Sin embargo, la presencia de un workflow, una policy o unas reglas no demuestra por sí sola que los controles hayan sido ejecutados correctamente o estén activos en un cluster.
+
+La ejecución de los jobs, la firma y verificación de imágenes, la instalación de Kyverno y Falco y sus pruebas operativas deben comprobarse en los entornos correspondientes. Para DAST contra un staging real se debe configurar `STAGING_URL`.
+
+## Mejoras futuras
+
+Las siguientes actividades quedan como evolución del proyecto. No forman parte de las funcionalidades implementadas y verificadas en el alcance actual.
+
+### Arquitectura y documentación
+- Completar el tercer nivel de diagramas C4 (componentes).
+- Ampliar el conjunto de ADR y documentar alternativas descartadas, criterios y consecuencias.
+
+### Producto e inteligencia artificial
+- Desarrollar los flujos educativos completos para docentes y estudiantes.
+- Implementar el tutor IA contextualizado mediante RAG.
+- Incorporar un conjunto de evaluación (*golden set*) y métricas como RAGAS.
+- Fortalecer los guardrails, las pruebas frente a prompt injection y la documentación del modelo mediante una model card.
+- Revisar y documentar los requisitos legales y de privacidad aplicables.
+
+### Calidad, operación y resiliencia
+- Ampliar las pruebas unitarias, de integración, de contrato y de seguridad, incluyendo cobertura del servicio IA.
+- Definir SLOs y tableros de observabilidad con métricas y alertas.
+- Completar un plan de recuperación ante desastres (DR), probarlo mediante ejercicios (*game days*) y mantener runbooks y post-mortems.
+
+### Costos y optimización
+- Medir y documentar los costos mensuales de infraestructura y operación.
+- Incorporar etiquetado de recursos y presupuestos.
+- Evaluar y medir al menos dos optimizaciones de costos antes y después de aplicarlas.
+
+## Estado del proyecto
+
+El alcance de ingeniería y documentación desarrollado para el taller se deja consolidado en la rama `main`. AulaViva queda como una base técnica documentada y extensible; la implementación integral del producto educativo y las mejoras futuras anteriores quedan fuera del alcance actual.
 
 ## Autor
 
