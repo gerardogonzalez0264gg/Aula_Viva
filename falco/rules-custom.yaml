@@ -1,0 +1,36 @@
+- rule: AulaViva - terminal interactiva dentro de contenedor
+  desc: Detecta la ejecución de una shell interactiva dentro de un contenedor AulaViva.
+  condition: >
+    spawned_process and container and k8s.ns.name = "aulaviva"
+    and proc.name in (sh, bash, dash, zsh)
+  output: >
+    Shell iniciada en contenedor AulaViva
+    (user=%user.name command=%proc.cmdline container=%container.name
+    namespace=%k8s.ns.name pod=%k8s.pod.name)
+  priority: WARNING
+  tags: [container, process, mitre_execution]
+
+- rule: AulaViva - escritura bajo etc
+  desc: Detecta escritura en rutas de configuración /etc dentro de contenedores AulaViva.
+  condition: >
+    open_write and container and k8s.ns.name = "aulaviva"
+    and fd.name startswith /etc/
+  output: >
+    Escritura bajo /etc en contenedor AulaViva
+    (file=%fd.name command=%proc.cmdline container=%container.name
+    namespace=%k8s.ns.name pod=%k8s.pod.name)
+  priority: ERROR
+  tags: [filesystem, mitre_persistence]
+
+- rule: AulaViva - conexión saliente externa inesperada
+  desc: Detecta conexiones iniciadas desde AulaViva hacia direcciones fuera de redes privadas.
+  condition: >
+    evt.type = connect and container and k8s.ns.name = "aulaviva"
+    and fd.sip != 127.0.0.1
+    and not fd.sip in (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
+  output: >
+    Conexión saliente externa desde AulaViva
+    (destination=%fd.sip:%fd.sport command=%proc.cmdline
+    container=%container.name namespace=%k8s.ns.name pod=%k8s.pod.name)
+  priority: WARNING
+  tags: [network, mitre_command_and_control]
