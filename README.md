@@ -95,6 +95,7 @@ kubectl get all -n aulaviva
 | 0004 | Datos y eventos |
 | 0005 | Contenedores, Kubernetes e IaC |
 | 0005 (GitOps) | Estrategia GitOps con Argo CD |
+| 0006 | Seguridad de la cadena de suministro: Checkov, Trivy, ZAP, Cosign, SLSA, Kyverno y Falco |
 
 
 ---
