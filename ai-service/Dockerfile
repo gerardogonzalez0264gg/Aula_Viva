@@ -1,7 +1,7 @@
 # ---------- Etapa 1: construir ----------
 # Esta etapa instala las librerias. NO llega a la imagen final.
 # Se usa Python 3.11 porque es la misma version que trae la imagen distroless de abajo.
-FROM python:3.11-slim-bookworm AS build
+FROM python:3.13-slim-trixie AS build
 WORKDIR /app
 
 COPY requirements.txt .
@@ -10,7 +10,7 @@ RUN mkdir -p /install && pip install --prefix=/install --no-cache-dir -r require
 
 # ---------- Etapa 2: la imagen final ----------
 # Imagen "distroless": sin shell ni herramientas extra, mas liviana y segura
-FROM gcr.io/distroless/python3-debian12:nonroot
+FROM gcr.io/distroless/python3-debian13:nonroot
 WORKDIR /app
 
 # Se copian las librerias y el codigo
