@@ -151,6 +151,45 @@ del proyecto, se debe documentar la justificación
 y su evaluación antes de solicitar una excepción.
 
 
+---
+
+## DevSecOps II - Clase 10
+
+El workflow `.github/workflows/ci.yml` amplía los controles de la clase 9. En pull requests ejecuta los análisis y bloquea el flujo cuando se encuentran vulnerabilidades configuradas como críticas.
+
+### Controles del pipeline
+
+1. **IaC - Checkov:** analiza `terraform/` antes de publicar imágenes. No se permiten excepciones silenciosas; cada `skip_check` futuro debe justificarse mediante PR y ADR.
+2. **Container scan - Trivy:** construye y analiza backend y ai-service. Los hallazgos HIGH y CRITICAL con corrección disponible bloquean la publicación.
+3. **DAST - OWASP ZAP:** escanea `vars.STAGING_URL` si está configurada. Si no, levanta backend y ai-service con Docker Compose y analiza el backend local. Para probar staging real, configura la variable de repositorio `STAGING_URL` con la URL HTTPS accesible desde GitHub Actions y usa datos sintéticos.
+4. **Cosign keyless:** en push a `main`, firma cada imagen por digest con OIDC. No requiere guardar una clave privada de firma.
+5. **SLSA provenance:** adjunta una attestation provenance y ejecuta `cosign verify` y `cosign verify-attestation`. El objetivo documentado es SLSA nivel 2, no nivel 3.
+
+### Política de admisión Kyverno
+
+Con Kyverno instalado en el cluster, aplicar la política por separado (requiere la CRD de Kyverno):
+
+```bash
+kubectl apply -f k8s/policies/require-signature.yaml
+kubectl get clusterpolicy aulaviva-require-signed-images
+```
+
+La política exige firma keyless y attestation SLSA para imágenes `ghcr.io/gerardogonzalez0264gg/aulaviva-*` en el namespace `aulaviva`. Verifica el digest y la identidad OIDC del workflow oficial.
+
+### Reglas Falco
+
+Las tres reglas personalizadas están en `falco/rules-custom.yaml`:
+
+- Shell interactiva dentro de un contenedor AulaViva.
+- Escritura bajo `/etc`.
+- Conexión saliente hacia direcciones externas.
+
+Carga el archivo en la configuración de Falco desplegada en el cluster y valida las alertas con pruebas controladas. Las alertas WARNING y ERROR deben enviarse al canal de incidentes definido por el equipo.
+
+### Decisión y verificación
+
+La decisión de confianza, identidad del workflow, límites y pasos de validación están documentados en `docs/adr/0006-supply-chain.md`. La policy de Kyverno y las reglas Falco requieren Kyverno y Falco instalados; publicar sus manifiestos no equivale a tener esos controles activos en un cluster.
+
 ## Autor
 
 Gerardo González
